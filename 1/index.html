@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style id="orientStyle">
+/* Force landscape on mobile */
+#rotateMsg{display:none;position:fixed;inset:0;background:#0a0015;z-index:999;
+  flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;}
+@media (orientation:portrait) and (max-width:900px){
+  #rotateMsg{display:flex!important;}
+}
+</style>
+<title>💕 Aleyna & Ömer Macerası</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0015;touch-action:none;user-select:none;font-family:'Segoe UI',sans-serif}
+canvas{display:block;position:absolute;top:0;left:0}
+
+/* HUD */
+#hud{position:absolute;top:0;left:0;right:0;display:none;align-items:center;
+  justify-content:space-between;padding:3px 6px;z-index:10;pointer-events:none;
+  background:rgba(0,0,0,.55);height:44px}
+.hbox{display:flex;align-items:center;gap:5px;border-radius:8px;padding:2px 7px;border:1.5px solid;}
+.hbox.ap{border-color:#ff69b4}.hbox.op{border-color:#38bdf8}
+.hname{font-weight:800;font-size:10px;white-space:nowrap}
+.hbox.ap .hname{color:#ff69b4}.hbox.op .hname{color:#38bdf8}
+.hhearts{font-size:11px}.hscore{font-size:10px;color:#fbbf24}
+#hmid{text-align:center;pointer-events:none;flex:1}
+#hlvl{color:#fbbf24;font-size:11px;font-weight:800}
+#htimer{color:rgba(255,255,255,.5);font-size:9px}
+
+/* Mobile controls */
+#ctrlLocal,#ctrlAleyna,#ctrlOmer{position:absolute;inset:0;pointer-events:none;z-index:20}
+.pad{position:absolute;bottom:12px;display:flex;align-items:center;gap:8px;pointer-events:all}
+.cb{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.28);
+    display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,.4);
+    touch-action:none;cursor:pointer;transition:background .06s,transform .06s}
+.cb.active{background:rgba(255,255,255,.4);transform:scale(.78)}
+.jbA{width:62px;height:62px;background:rgba(255,105,180,.28);border-color:#ff69b4;box-shadow:0 0 12px rgba(255,105,180,.4)}
+.jbO{width:62px;height:62px;background:rgba(56,189,248,.28);border-color:#38bdf8;box-shadow:0 0 12px rgba(56,189,248,.4)}
+
+/* Banner */
+#banner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);
+  background:linear-gradient(135deg,#ff69b4,#a855f7);color:#fff;
+  font-size:clamp(16px,4.5vw,34px);font-weight:900;padding:12px 28px;border-radius:18px;
+  text-align:center;z-index:100;pointer-events:none;box-shadow:0 6px 28px rgba(255,105,180,.5);
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+#banner.show{transform:translate(-50%,-50%) scale(1)}
+
+/* Screens */
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;
+  background:radial-gradient(ellipse at 50% 35%,#200a40 0%,#080010 100%);z-index:50}
+.screen h1{font-size:clamp(24px,6.5vw,50px);font-weight:900;text-align:center;
+  background:linear-gradient(135deg,#ff69b4,#c084fc,#38bdf8);-webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;background-clip:text;line-height:1.1;margin-bottom:6px}
+.screen p{color:rgba(255,255,255,.6);font-size:clamp(11px,2.8vw,15px);text-align:center;
+  line-height:1.7;padding:0 16px;margin-bottom:18px}
+.btn{font-weight:800;font-size:clamp(13px,3.2vw,17px);padding:12px 30px;border:none;border-radius:40px;
+  cursor:pointer;transition:transform .13s,filter .13s;margin:4px}
+.btn:hover{transform:scale(1.06);filter:brightness(1.12)}.btn:active{transform:scale(.92)}
+.btnP{background:linear-gradient(135deg,#ff69b4,#be185d);color:#fff;box-shadow:0 4px 16px rgba(255,105,180,.4)}
+.btnB{background:linear-gradient(135deg,#38bdf8,#1d4ed8);color:#fff;box-shadow:0 4px 16px rgba(56,189,248,.4)}
+.btnG{background:linear-gradient(135deg,#fbbf24,#d97706);color:#1a0a2e;box-shadow:0 4px 16px rgba(251,191,36,.4)}
+.btnS{background:rgba(255,255,255,.1);color:rgba(255,255,255,.65)}
+
+/* Online room UI */
+#roomCode{font-size:36px;font-weight:900;letter-spacing:10px;color:#ffd700;
+  background:rgba(255,215,0,.1);border:2px solid #ffd700;padding:10px 20px;border-radius:12px;margin:10px 0}
+#roomInput{font-size:28px;font-weight:900;letter-spacing:8px;text-align:center;text-transform:uppercase;
+  background:rgba(255,255,255,.1);border:2px solid #a855f7;color:#fff;padding:8px 16px;border-radius:10px;
+  width:160px;outline:none;margin:8px 0}
+.statusMsg{color:#a855f7;font-size:13px;font-weight:700;min-height:18px;margin:4px 0;text-align:center}
+@keyframes hb{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+@keyframes bnc{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<!-- Rotate message -->
+<div id="rotateMsg" style="cursor:pointer">
+  <div style="font-size:72px;animation:spin 2s ease-in-out infinite">📱</div>
+  <div style="font-size:clamp(18px,5vw,26px);font-weight:900;margin:16px 0;
+    background:linear-gradient(135deg,#ff69b4,#38bdf8);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+    Telefonu Yan Tut!
+  </div>
+  <div style="color:rgba(255,255,255,.55);font-size:13px;margin-bottom:16px;">Oyun yatay modda çalışır 🎮</div>
+  <div style="background:linear-gradient(135deg,#ff69b4,#a855f7);color:#fff;
+    font-weight:800;font-size:14px;padding:10px 24px;border-radius:30px;
+    box-shadow:0 4px 16px rgba(255,105,180,.4);">
+    📺 Tam Ekrana Geç
+  </div>
+</div>
+<style>@keyframes spin{0%{transform:rotate(0deg)}50%{transform:rotate(90deg)}100%{transform:rotate(90deg)}}</style>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hbox ap">
+    <div class="hname">💗 Aleyna</div>
+    <div class="hhearts" id="hA">❤️❤️❤️</div>
+    <div class="hscore">⭐ <span id="sA">0</span></div>
+  </div>
+  <div id="hmid">
+    <div id="hlvl">BÖLÜM 1</div>
+    <div id="htimer">00:00</div>
+  </div>
+  <div class="hbox op">
+    <div class="hname">💙 Ömer</div>
+    <div class="hhearts" id="hO">❤️❤️❤️</div>
+    <div class="hscore">⭐ <span id="sO">0</span></div>
+  </div>
+</div>
+
+<!-- Banner -->
+<div id="banner">✨</div>
+
+<!-- Mobile Controls — landscape layout -->
+<!-- LOCAL: both pads shown -->
+<div id="ctrlLocal" style="display:none">
+  <!-- Aleyna: left side -->
+  <div class="pad" id="pad1" style="left:10px;bottom:20px">
+    <div class="cb" id="b1L">◀</div>
+    <div class="cb jbA" id="b1J">▲</div>
+    <div class="cb" id="b1R">▶</div>
+  </div>
+  <!-- Ömer: right side -->
+  <div class="pad" id="pad2" style="right:10px;bottom:20px">
+    <div class="cb" id="b2L">◀</div>
+    <div class="cb jbO" id="b2J">▲</div>
+    <div class="cb" id="b2R">▶</div>
+  </div>
+</div>
+
+<!-- ONLINE ALEYNA (host): only Aleyna controls, bottom-left -->
+<div id="ctrlAleyna" style="display:none">
+  <div class="pad" style="left:10px;bottom:20px">
+    <div class="cb" id="oA_L">◀</div>
+    <div class="cb jbA" id="oA_J">▲</div>
+    <div class="cb" id="oA_R">▶</div>
+  </div>
+  <div id="charBadgeA" style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);
+    background:rgba(255,105,180,.3);border:2px solid #ff69b4;border-radius:20px;
+    padding:6px 16px;color:#ff69b4;font-weight:900;font-size:13px;pointer-events:none;
+    white-space:nowrap;">💗 Sen Aleyna'sın</div>
+</div>
+
+<!-- ONLINE ÖMER (guest): only Ömer controls, bottom-right -->
+<div id="ctrlOmer" style="display:none">
+  <div class="pad" style="right:10px;bottom:20px">
+    <div class="cb" id="oO_L">◀</div>
+    <div class="cb jbO" id="oO_J">▲</div>
+    <div class="cb" id="oO_R">▶</div>
+  </div>
+  <div id="charBadgeO" style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);
+    background:rgba(56,189,248,.3);border:2px solid #38bdf8;border-radius:20px;
+    padding:6px 16px;color:#38bdf8;font-weight:900;font-size:13px;pointer-events:none;
+    white-space:nowrap;">💙 Sen Ömer'sin</div>
+</div>
+
+<!-- START -->
+<div class="screen" id="sStart">
+  <div style="font-size:52px;animation:hb 1.4s infinite">💕</div>
+  <h1>Aleyna & Ömer<br>Macerası!</h1>
+  <p>10 eğlenceli bölüm · Birlikte oynayın!<br>
+  💻 PC: Aleyna ← → Shift · Ömer A D W<br>
+  📱 Mobil: Telefonu <b style="color:#fbbf24">yatay</b> tut · Online'da kendi butonun olur</p>
+  <button class="btn btnP" onclick="startLocal()">❤️ Aynı Cihazda Oyna</button>
+  <button class="btn btnB" onclick="showScreen('sOnline')">🌐 Online Oyna (Farklı Telefon)</button>
+</div>
+
+<!-- ONLINE -->
+<div class="screen" id="sOnline" style="display:none">
+  <h1>Online Mod 🌐</h1>
+  <p>Farklı telefonlardan birlikte oynayın!</p>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:320px;padding:0 16px">
+
+    <!-- Aleyna section -->
+    <div style="width:100%;background:rgba(255,105,180,.12);border:2px solid #ff69b4;border-radius:14px;padding:12px;text-align:center">
+      <div style="color:#ff69b4;font-weight:900;font-size:14px;margin-bottom:6px">💗 Sen Aleyna'sın — Oda Kur</div>
+      <button class="btn btnP" id="btnCreate" onclick="createRoom()" style="width:100%;margin:0">🏠 Oda Oluştur</button>
+      <div id="codeArea" style="display:none;margin-top:8px">
+        <div style="color:rgba(255,255,255,.6);font-size:11px">Bu kodu Ömer'e gönder 👇</div>
+        <div id="roomCode" style="font-size:38px;font-weight:900;letter-spacing:10px;color:#ffd700;
+          background:rgba(255,215,0,.1);border:2px solid #ffd700;padding:8px 16px;border-radius:10px;margin:6px 0">----</div>
+        <div style="color:rgba(255,255,255,.4);font-size:11px">Bağlantı bekleniyor...</div>
+      </div>
+    </div>
+
+    <div style="color:rgba(255,255,255,.3);font-size:12px">— veya —</div>
+
+    <!-- Ömer section -->
+    <div style="width:100%;background:rgba(56,189,248,.12);border:2px solid #38bdf8;border-radius:14px;padding:12px;text-align:center">
+      <div style="color:#38bdf8;font-weight:900;font-size:14px;margin-bottom:6px">💙 Sen Ömer'sin — Koda Katıl</div>
+      <input id="roomInput" type="text" maxlength="4" placeholder="KODU GİR"
+        style="font-size:26px;font-weight:900;letter-spacing:8px;text-align:center;text-transform:uppercase;
+          background:rgba(255,255,255,.1);border:2px solid #38bdf8;color:#fff;padding:7px 14px;
+          border-radius:10px;width:100%;outline:none;margin-bottom:8px;box-sizing:border-box"
+        oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+      <button class="btn btnB" onclick="joinRoom()" style="width:100%;margin:0">🚀 Katıl!</button>
+    </div>
+
+    <div class="statusMsg" id="onlineStatus" style="min-height:18px">—</div>
+  </div>
+  <button class="btn btnS" onclick="showScreen('sStart')" style="margin-top:6px">← Geri</button>
+</div>
+
+<!-- WAITING (online host) -->
+<div class="screen" id="sWait" style="display:none">
+  <div style="font-size:48px">⏳</div>
+  <h1>Bekleniyor...</h1>
+  <p id="waitMsg">Sevgilin bağlanmayı bekliyor</p>
+  <button class="btn btnS" onclick="cancelOnline()">İptal</button>
+</div>
+
+<!-- PAUSE -->
+<div class="screen" id="sPause" style="display:none;background:rgba(8,0,20,.88)">
+  <h1>⏸ Durakladı</h1>
+  <button class="btn btnP" onclick="togglePause()">▶ Devam Et</button>
+  <button class="btn btnG" onclick="restartGame()" style="margin-top:4px">🔄 Yeniden Başlat</button>
+  <button class="btn btnS" onclick="goMenu()" style="margin-top:4px">🏠 Menü</button>
+</div>
+
+<!-- END -->
+<div class="screen" id="sEnd" style="display:none">
+  <div id="endIcon" style="font-size:56px;animation:bnc .6s infinite alternate">🏆</div>
+  <h1 id="endTitle">TEBRİKLER!</h1>
+  <p id="endMsg"></p>
+  <div id="endScores" style="color:#fff;text-align:center;font-size:clamp(14px,3.5vw,18px);font-weight:700;line-height:2;margin:8px 0"></div>
+  <button class="btn btnG" onclick="restartGame()">🔄 Tekrar Oyna</button>
+  <button class="btn btnS" onclick="goMenu()" style="margin-top:4px">🏠 Menü</button>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════
+// CANVAS
+// ════════════════════════════════════════════════════
+const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
+let W=0,H=0,SCALE=1;
+let CTOP=0,CBOT=0; // reserved px for HUD (top) and buttons (bottom)
+function resize(){
+  const mob='ontouchstart' in window || window.innerWidth<=900;
+  CTOP = mob ? 46 : 0;   // HUD height on mobile
+  CBOT = mob ? 100 : 0;  // control buttons height on mobile
+  const fullW=window.innerWidth, fullH=window.innerHeight;
+  // Canvas fills full screen; game world offset by CTOP
+  W=cvs.width=fullW;
+  H=cvs.height=fullH;
+  // Effective game area height (platforms drawn in this range)
+  SCALE=Math.min(fullW,fullH-CTOP-CBOT)/500;
+}
+// Game dimensions used for level building
+function GW(){return W;}
+function GH(){return H-CTOP-CBOT;} // usable height
+resize();
+window.addEventListener('resize',()=>{resize();if(G)G.rebuild();});
+
+// ════════════════════════════════════════════════════
+// INPUT
+// ════════════════════════════════════════════════════
+const K={},MB={};
+document.addEventListener('keydown',e=>{
+  K[e.key]=true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+  if(e.key==='Escape'&&G)togglePause();
+});
+document.addEventListener('keyup',e=>{K[e.key]=false;});
+
+function bindBtn(id,mk){
+  const el=document.getElementById(id);if(!el)return;
+  function on(e){e.preventDefault();MB[mk]=true;el.classList.add('active');}
+  function off(e){e.preventDefault();MB[mk]=false;el.classList.remove('active');}
+  el.addEventListener('touchstart',on,{passive:false});
+  el.addEventListener('touchend',off,{passive:false});
+  el.addEventListener('touchcancel',off,{passive:false});
+  el.addEventListener('mousedown',on);
+  el.addEventListener('mouseup',off);
+  el.addEventListener('mouseleave',off);
+}
+bindBtn('b1L','A_L');bindBtn('b1J','A_J');bindBtn('b1R','A_R');
+bindBtn('b2L','O_L');bindBtn('b2J','O_J');bindBtn('b2R','O_R');
+// Online Aleyna pad (host) — maps to same MB keys as Aleyna
+bindBtn('oA_L','A_L');bindBtn('oA_J','A_J');bindBtn('oA_R','A_R');
+// Online Ömer pad (guest) — maps to same MB keys as Ömer
+bindBtn('oO_L','O_L');bindBtn('oO_J','O_J');bindBtn('oO_R','O_R');
+
+function pLeft(pl){
+  if(!pl.local)return false;
+  return pl.useAKeys?(K['ArrowLeft']||MB['A_L']):(K['a']||K['A']||MB['O_L']);
+}
+function pRight(pl){
+  if(!pl.local)return false;
+  return pl.useAKeys?(K['ArrowRight']||MB['A_R']):(K['d']||K['D']||MB['O_R']);
+}
+function pJump(pl){
+  if(!pl.local)return false;
+  return pl.useAKeys?(K['ArrowUp']||K['Shift']||MB['A_J']):(K['w']||K['W']||MB['O_J']);
+}
+
+// ════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,lo,hi)=>v<lo?lo:v>hi?hi:v;
+function aabb(ax,ay,aw,ah,bx,by,bw,bh){return ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by;}
+
+// ════════════════════════════════════════════════════
+// DRAW CHARACTERS  (scaled, cute pixel-art style)
+// ════════════════════════════════════════════════════
+
+// Aleyna: blonde hair, pink dress, big eyes
+function drawAleyna(x,y,w,h,frame,air,alpha){
+  ctx.save();ctx.globalAlpha=alpha;
+  const cx=x+w/2, by=y+h;
+  const s=w/18;
+  const bob=air?0:Math.sin(frame*.2)*1.4;
+  const lg=air?12:Math.sin(frame*.2)*12;
+
+  // shadow
+  ctx.fillStyle='rgba(0,0,0,.15)';
+  ctx.beginPath();ctx.ellipse(cx,by+1,w*.4,4,0,0,Math.PI*2);ctx.fill();
+
+  // legs
+  ctx.strokeStyle='#ffc0cb';ctx.lineWidth=s*2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(cx-s*1.5,by-h*.15+bob);ctx.lineTo(cx-s*2,by+lg*.4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx+s*1.5,by-h*.15+bob);ctx.lineTo(cx+s*2,by-lg*.4);ctx.stroke();
+  // shoes
+  ctx.fillStyle='#e91e63';
+  ctx.beginPath();ctx.ellipse(cx-s*2.1,by+lg*.4,s*1.8,s*1,.2,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx+s*2.1,by-lg*.4,s*1.8,s*1,-.2,0,Math.PI*2);ctx.fill();
+
+  // dress
+  ctx.fillStyle='#ff69b4';
+  ctx.beginPath();
+  ctx.moveTo(cx-s*3.5,by-h*.15+bob);
+  ctx.quadraticCurveTo(cx,by-h*.28+bob,cx+s*3.5,by-h*.15+bob);
+  ctx.lineTo(cx+s*4.5,by);ctx.lineTo(cx-s*4.5,by);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.18)';
+  ctx.beginPath();ctx.ellipse(cx-s,by-h*.2+bob,s*1.4,s*1.8,-.25,0,Math.PI*2);ctx.fill();
+
+  // body
+  ctx.fillStyle='#fde8d8';
+  ctx.beginPath();ctx.ellipse(cx,by-h*.42+bob,s*2.8,s*3.2,0,0,Math.PI*2);ctx.fill();
+
+  // arms
+  const aw=air?-18:Math.sin(frame*.2)*15;
+  ctx.strokeStyle='#fde8d8';ctx.lineWidth=s*1.9;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(cx-s*2.6,by-h*.46+bob);ctx.lineTo(cx-s*4.2,by-h*.34+bob+aw*.4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx+s*2.6,by-h*.46+bob);ctx.lineTo(cx+s*4.2,by-h*.34+bob-aw*.4);ctx.stroke();
+
+  // blonde hair (back)
+  ctx.fillStyle='#FFD700';
+  ctx.beginPath();ctx.ellipse(cx,by-h*.82+bob,s*3.2,s*2.4,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx-s*2.5,by-h*.7+bob,s*1.3,s*2.6,-.4,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx+s*2.5,by-h*.7+bob,s*1.3,s*2.6,.4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#FFE855';
+  ctx.beginPath();ctx.ellipse(cx-s*.4,by-h*.88+bob,s*1.8,s*1.4,-.15,0,Math.PI*2);ctx.fill();
+  // hair bow
+  ctx.fillStyle='#ff1493';
+  ctx.beginPath();ctx.ellipse(cx-s*1.5,by-h*.93+bob,s*1.7,s*.85,-.45,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx+s*1.5,by-h*.93+bob,s*1.7,s*.85,.45,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ff69b4';ctx.beginPath();ctx.arc(cx,by-h*.93+bob,s*.9,0,Math.PI*2);ctx.fill();
+
+  // head (on top of hair)
+  ctx.fillStyle='#fde8d8';
+  ctx.beginPath();ctx.ellipse(cx,by-h*.72+bob,s*3,s*3.3,0,0,Math.PI*2);ctx.fill();
+
+  // eyes
+  ctx.fillStyle='#2d1800';
+  ctx.beginPath();ctx.ellipse(cx-s*.9,by-h*.74+bob,s*.78,s*.88,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx+s*.9,by-h*.74+bob,s*.78,s*.88,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#7b4f00';
+  ctx.beginPath();ctx.ellipse(cx-s*.9,by-h*.74+bob,s*.52,s*.6,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx+s*.9,by-h*.74+bob,s*.52,s*.6,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='white';
+  ctx.beginPath();ctx.arc(cx-s*.65,by-h*.77+bob,s*.28,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(cx+s*1.15,by-h*.77+bob,s*.28,0,Math.PI*2);ctx.fill();
+  // lashes
+  ctx.strokeStyle='#2d1800';ctx.lineWidth=s*.7;
+  ctx.beginPath();ctx.moveTo(cx-s*1.5,by-h*.78+bob);ctx.lineTo(cx-s*1.9,by-h*.81+bob);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx+s*1.5,by-h*.78+bob);ctx.lineTo(cx+s*1.9,by-h*.81+bob);ctx.stroke();
+  // nose
+  ctx.fillStyle='rgba(200,100,100,.25)';ctx.beginPath();ctx.ellipse(cx,by-h*.67+bob,s*.5,s*.38,0,0,Math.PI*2);ctx.fill();
+  // smile
+  ctx.strokeStyle='#cc3366';ctx.lineWidth=s*.75;
+  ctx.beginPath();ctx.arc(cx,by-h*.64+bob,s*1.4,.18,Math.PI-.18);ctx.stroke();
+  // blush
+  ctx.fillStyle='rgba(255,100,160,.25)';
+  ctx.beginPath();ctx.ellipse(cx-s*2,by-h*.66+bob,s*1.1,s*.75,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx+s*2,by-h*.66+bob,s*1.1,s*.75,0,0,Math.PI*2);ctx.fill();
+
+  ctx.restore();
+}
+
+// Ömer: black spiky hair, blue eyes, teal shirt
+// All coords relative to origin = bottom-center of character bounding box
+function drawOmer(x,y,w,h,frame,air,alpha,fL){
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.translate(x+w/2, y+h);   // origin at bottom-center
+  if(fL) ctx.scale(-1,1);       // mirror for facing-left
+
+  const s=w/18;
+  const bob=air?0:Math.sin(frame*.2)*1.4;
+  const lg=air?12:Math.sin(frame*.2)*12;
+
+  // shadow
+  ctx.fillStyle='rgba(0,0,0,.15)';
+  ctx.beginPath();ctx.ellipse(0,2,w*.4,4,0,0,Math.PI*2);ctx.fill();
+
+  // pant legs  (0,0 = feet level)
+  ctx.strokeStyle='#1e3a8a';ctx.lineWidth=s*2.2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-s*1.5,-h*.15+bob);ctx.lineTo(-s*2.2,+lg*.4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(+s*1.5,-h*.15+bob);ctx.lineTo(+s*2.2,-lg*.4);ctx.stroke();
+  // black shoes
+  ctx.fillStyle='#111';
+  ctx.beginPath();ctx.ellipse(-s*2.3,+lg*.4,s*2,s*1.1,.15,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(+s*2.3,-lg*.4,s*2,s*1.1,-.15,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.14)';
+  ctx.beginPath();ctx.ellipse(-s*2.7,+lg*.4-1,s*.8,s*.38,.15,0,Math.PI*2);ctx.fill();
+
+  // teal shirt torso
+  ctx.fillStyle='#0891b2';
+  ctx.beginPath();ctx.ellipse(0,-h*.38+bob,s*3.0,s*3.3,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.16)';
+  ctx.beginPath();ctx.ellipse(-s*.8,-h*.44+bob,s*1.2,s*1.6,-.25,0,Math.PI*2);ctx.fill();
+  // waistband
+  ctx.fillStyle='#1e3a8a';
+  ctx.beginPath();ctx.ellipse(0,-h*.18+bob,s*3.1,s*1.1,0,0,Math.PI*2);ctx.fill();
+
+  // arms
+  const aw=air?-20:Math.sin(frame*.2)*16;
+  ctx.strokeStyle='#fde8d8';ctx.lineWidth=s*2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-s*2.8,-h*.42+bob);ctx.lineTo(-s*4.6,-h*.28+bob+aw*.4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(+s*2.8,-h*.42+bob);ctx.lineTo(+s*4.6,-h*.28+bob-aw*.4);ctx.stroke();
+  ctx.fillStyle='#fde8d8';
+  ctx.beginPath();ctx.arc(-s*4.6,-h*.28+bob+aw*.4,s*1.3,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(+s*4.6,-h*.28+bob-aw*.4,s*1.3,0,Math.PI*2);ctx.fill();
+
+  // black hair back
+  ctx.fillStyle='#111';
+  ctx.beginPath();ctx.ellipse(0,-h*.83+bob,s*3.2,s*2.3,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(-s*2.4,-h*.72+bob,s*1.1,s*2.5,-.42,0,Math.PI*2);ctx.fill();
+  // spiky top strands
+  ctx.fillStyle='#1a1a1a';
+  [[-s*2.2,-h*.91],[-s*.8,-h*.95],[s*.5,-h*.96],[s*1.9,-h*.93],[s*3.0,-h*.89]].forEach(([ox,oy])=>{
+    ctx.beginPath();
+    ctx.moveTo(ox-s*.9, oy+s*2.2+bob);
+    ctx.lineTo(ox,      oy-s*.9+bob);
+    ctx.lineTo(ox+s*.9, oy+s*2.2+bob);
+    ctx.closePath();ctx.fill();
+  });
+  ctx.fillStyle='rgba(80,80,80,.32)';
+  ctx.beginPath();ctx.ellipse(-s*.6,-h*.87+bob,s*1.5,s*1.1,-.2,0,Math.PI*2);ctx.fill();
+
+  // head (skin — drawn over hair back)
+  ctx.fillStyle='#fde8d8';
+  ctx.beginPath();ctx.ellipse(0,-h*.72+bob,s*2.9,s*3.2,0,0,Math.PI*2);ctx.fill();
+
+  // thick dark eyebrows
+  ctx.fillStyle='#111';
+  ctx.beginPath();ctx.ellipse(-s*1.0,-h*.785+bob,s*1.05,s*.42,-.14,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(+s*1.0,-h*.785+bob,s*1.05,s*.42,+.14,0,Math.PI*2);ctx.fill();
+
+  // eyes: white → blue iris → black pupil → shine
+  ctx.fillStyle='white';
+  ctx.beginPath();ctx.ellipse(-s*.9,-h*.73+bob,s*.88,s*.95,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(+s*.9,-h*.73+bob,s*.88,s*.95,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1d6fbd';
+  ctx.beginPath();ctx.ellipse(-s*.9,-h*.73+bob,s*.58,s*.64,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(+s*.9,-h*.73+bob,s*.58,s*.64,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#111';
+  ctx.beginPath();ctx.ellipse(-s*.9,-h*.73+bob,s*.3,s*.34,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(+s*.9,-h*.73+bob,s*.3,s*.34,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='white';
+  ctx.beginPath();ctx.arc(-s*.72,-h*.755+bob,s*.22,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(+s*1.06,-h*.755+bob,s*.22,0,Math.PI*2);ctx.fill();
+
+  // nose
+  ctx.fillStyle='rgba(180,100,80,.2)';
+  ctx.beginPath();ctx.ellipse(s*.3,-h*.665+bob,s*.46,s*.34,0,0,Math.PI*2);ctx.fill();
+
+  // smirk
+  ctx.strokeStyle='#b03030';ctx.lineWidth=s*.78;
+  ctx.beginPath();ctx.arc(s*.4,-h*.63+bob,s*1.15,.25,Math.PI-.5);ctx.stroke();
+
+  // blush
+  ctx.fillStyle='rgba(255,160,120,.18)';
+  ctx.beginPath();ctx.ellipse(-s*1.9,-h*.665+bob,s*.95,s*.65,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(+s*1.9,-h*.665+bob,s*.95,s*.65,0,0,Math.PI*2);ctx.fill();
+
+  ctx.restore();
+}
+
+// ════════════════════════════════════════════════════
+// DRAW ENVIRONMENT
+// ════════════════════════════════════════════════════
+function drawBG(bi,tick){
+  const skies=[['#87ceeb','#c5e9f5'],['#0c1929','#192540'],['#fff0f5','#fde8f0'],['#e0f7fa','#b3e5fc'],['#fffde7','#fff9c4']];
+  const[s1,s2]=skies[bi%skies.length];
+  const g=ctx.createLinearGradient(0,CTOP,0,H);g.addColorStop(0,s1);g.addColorStop(1,s2);
+  ctx.fillStyle=g;ctx.fillRect(0,CTOP,W,H-CTOP);
+  if(bi===1){// stars
+    for(let i=0;i<70;i++){
+      ctx.globalAlpha=.2+.7*(Math.sin(tick*.04+i)*.5+.5);
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc((i*137.5)%W,(i*73.9)%(H*.75),.5+(i%3)*.45,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+  // clouds
+  const cc=bi===1?'rgba(255,255,255,.1)':'rgba(255,255,255,.65)';
+  for(let i=0;i<5;i++){
+    const cx=((i*240+tick*.25)%(W+100))-50,cy=44+i*25;
+    ctx.fillStyle=cc;
+    ctx.beginPath();ctx.arc(cx,cy,26,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(cx+30,cy+5,19,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(cx-26,cy+6,17,0,Math.PI*2);ctx.fill();
+  }
+  const hcs=['#388e3c40','#1a237e40','#e91e6340','#00796b40','#f57f1740'];
+  ctx.fillStyle=hcs[bi%hcs.length];
+  for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(i*280+120,H+28,155,0,Math.PI,true);ctx.fill();}
+}
+
+function drawPlat(px,py,pw,ph,style){
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,.15)';ctx.fillRect(px+3,py+ph,pw,5);
+  if(style==='grass'){
+    ctx.fillStyle='#5d4037';ctx.fillRect(px,py+ph*.36,pw,ph*.64);
+    ctx.fillStyle='#388e3c';ctx.fillRect(px,py,pw,ph*.38);
+    ctx.fillStyle='#4caf50';ctx.fillRect(px,py,pw,ph*.18);
+    ctx.fillStyle='#43a047';
+    for(let i=6;i<pw-4;i+=13){ctx.beginPath();ctx.arc(px+i,py,5.5,Math.PI,0);ctx.fill();}
+  }else if(style==='cloud'){
+    ctx.fillStyle='rgba(220,240,255,.88)';ctx.fillRect(px,py+ph*.32,pw,ph*.68);
+    ctx.fillStyle='rgba(255,255,255,.9)';
+    for(let i=0;i<pw;i+=22){ctx.beginPath();ctx.arc(px+i+11,py+ph*.35,12,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(px,py+ph*.32,pw,ph*.14);
+  }else if(style==='stone'){
+    const g=ctx.createLinearGradient(px,py,px,py+ph);g.addColorStop(0,'#78909c');g.addColorStop(1,'#455a64');
+    ctx.fillStyle=g;ctx.fillRect(px,py,pw,ph);
+    ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(px,py,pw,ph*.22);
+    ctx.strokeStyle='#37474f';ctx.lineWidth=1;
+    for(let i=0;i<pw;i+=22){ctx.beginPath();ctx.moveTo(px+i,py);ctx.lineTo(px+i,py+ph);ctx.stroke();}
+  }else if(style==='candy'){
+    const g2=ctx.createLinearGradient(px,py,px+pw,py);g2.addColorStop(0,'#ff69b4');g2.addColorStop(.5,'#ff1493');g2.addColorStop(1,'#ff69b4');
+    ctx.fillStyle=g2;ctx.fillRect(px,py,pw,ph);
+    ctx.fillStyle='rgba(255,255,255,.25)';for(let i=0;i<pw;i+=16)ctx.fillRect(px+i,py,8,ph);
+    ctx.fillStyle='rgba(255,255,255,.38)';ctx.fillRect(px,py,pw,ph*.16);
+  }else if(style==='ice'){
+    const g3=ctx.createLinearGradient(px,py,px,py+ph);g3.addColorStop(0,'#b3e5fc');g3.addColorStop(1,'#4fc3f7');
+    ctx.fillStyle=g3;ctx.fillRect(px,py,pw,ph);
+    ctx.fillStyle='rgba(255,255,255,.48)';ctx.fillRect(px,py,pw,ph*.2);
+    ctx.fillStyle='rgba(179,229,252,.72)';
+    for(let i=5;i<pw-5;i+=11){ctx.beginPath();ctx.moveTo(px+i,py+ph);ctx.lineTo(px+i+5,py+ph);ctx.lineTo(px+i+2.5,py+ph+9);ctx.closePath();ctx.fill();}
+  }
+  ctx.restore();
+}
+
+function drawFlag(x,y){
+  ctx.save();ctx.strokeStyle='#ffd700';ctx.lineWidth=3.5;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-90);ctx.stroke();
+  ctx.fillStyle='#ff69b4';ctx.beginPath();ctx.moveTo(x,y-90);ctx.lineTo(x+40,y-74);ctx.lineTo(x,y-58);ctx.fill();
+  ctx.font='17px serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=4;
+  ctx.fillText('💕',x+3,y-74);
+  ctx.shadowBlur=0;ctx.fillStyle='#ffd700';ctx.beginPath();ctx.ellipse(x,y,10,5,0,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+function drawCoin(x,y,r,tick){
+  const p=1+.09*Math.sin(tick*.11);
+  ctx.save();ctx.shadowColor='#ffd700';ctx.shadowBlur=8;
+  ctx.fillStyle='#ffd700';ctx.beginPath();ctx.arc(x,y,r*p,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff9c4';ctx.beginPath();ctx.arc(x-r*.22,y-r*.22,r*.36,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#f59e0b';ctx.font=`bold ${r*1.35}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowBlur=0;
+  ctx.fillText('★',x,y+1);ctx.restore();
+}
+
+function drawHeart(x,y,r,tick){
+  ctx.save();ctx.font=`${r*2.3*(1+.1*Math.sin(tick*.13))}px serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#ff1493';ctx.shadowBlur=7;
+  ctx.fillText('❤️',x,y);ctx.restore();
+}
+
+function drawEnemy(e,tick){
+  const cx=e.x+e.w/2,cy=e.y+e.h/2,{w,h,type}=e;
+  const bob=Math.sin(tick*.09)*2.5;
+  ctx.save();ctx.translate(cx,cy+bob);
+  if(type===0){// mushroom
+    ctx.fillStyle='#8B4513';ctx.beginPath();ctx.ellipse(0,h*.22,w*.42,h*.3,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#c0392b';ctx.beginPath();ctx.arc(0,-h*.08,w*.43,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#ff6b6b';
+    [[-w*.17,-h*.12],[w*.19,-h*.06],[0,-h*.22],[-w*.09,-h*.25],[w*.07,-h*.28]].forEach(([sx,sy])=>{
+      ctx.beginPath();ctx.arc(sx,sy,w*.09,0,Math.PI*2);ctx.fill();
+    });
+    ctx.fillStyle='#fff';
+    ctx.beginPath();ctx.ellipse(-w*.14,h*.0,w*.09,h*.09,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(w*.14,h*.0,w*.09,h*.09,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#111';
+    ctx.beginPath();ctx.ellipse(-w*.14,h*.0,w*.052,h*.055,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(w*.14,h*.0,w*.052,h*.055,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#111';ctx.lineWidth=1.4;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-w*.23,-h*.11);ctx.lineTo(-w*.06,-h*.09);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(w*.06,-h*.09);ctx.lineTo(w*.23,-h*.11);ctx.stroke();
+    ctx.beginPath();ctx.arc(0,h*.08,w*.11,.3,Math.PI-.3,true);ctx.stroke();
+  }else if(type===1){// turtle
+    ctx.fillStyle='#1b5e20';ctx.beginPath();ctx.ellipse(0,0,w*.47,h*.43,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#2e7d32';ctx.beginPath();ctx.ellipse(0,-h*.05,w*.35,h*.28,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#1b4e1c';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.arc(0,0,w*.27,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,-h*.26);ctx.lineTo(0,h*.1);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-w*.27,0);ctx.lineTo(w*.27,0);ctx.stroke();
+    ctx.fillStyle='#81c784';ctx.beginPath();ctx.ellipse(w*.38,-h*.14,w*.17,h*.17,.4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#111';ctx.beginPath();ctx.ellipse(w*.44,-h*.19,w*.052,h*.052,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='white';ctx.beginPath();ctx.arc(w*.46,-h*.21,w*.023,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#66bb6a';
+    ctx.beginPath();ctx.ellipse(-w*.37,h*.29,w*.14,h*.09,.4,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(w*.1,h*.34,w*.14,h*.09,0,0,Math.PI*2);ctx.fill();
+  }else{// bat
+    const fl=Math.sin(tick*.24)*.65;
+    ctx.fillStyle='#4a148c';
+    ctx.beginPath();ctx.ellipse(-w*.41,-h*.04,w*.37,h*.15,-fl,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(w*.41,-h*.04,w*.37,h*.15,fl,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#6a1b9a';ctx.beginPath();ctx.ellipse(0,0,w*.29,h*.35,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#4a148c';
+    ctx.beginPath();ctx.moveTo(-w*.14,-h*.31);ctx.lineTo(-w*.04,-h*.48);ctx.lineTo(w*.04,-h*.31);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(w*.04,-h*.31);ctx.lineTo(w*.19,-h*.48);ctx.lineTo(w*.24,-h*.31);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#ff4081';
+    ctx.beginPath();ctx.ellipse(-w*.11,-h*.07,w*.077,h*.077,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(w*.11,-h*.07,w*.077,h*.077,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='white';
+    ctx.beginPath();ctx.arc(-w*.085,-h*.1,w*.032,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(w*.135,-h*.1,w*.032,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='white';
+    ctx.beginPath();ctx.moveTo(-w*.07,h*.13);ctx.lineTo(-w*.03,h*.13);ctx.lineTo(-w*.05,h*.23);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(w*.03,h*.13);ctx.lineTo(w*.08,h*.13);ctx.lineTo(w*.055,h*.23);ctx.closePath();ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ════════════════════════════════════════════════════
+// LEVEL DATA
+// ════════════════════════════════════════════════════
+const LEVELS=[
+  {name:'🌸 Bölüm 1 — Çiçek Çayırı',style:'grass',bg:0,
+   plats:[[0.0,0.85,0.25],[0.75,0.85,0.25],[0.2,0.68,0.18],[0.42,0.57,0.18],[0.6,0.68,0.16],[0.36,0.47,0.17],[0.56,0.36,0.18]],
+   coins:[[0.25,0.63],[0.47,0.52],[0.65,0.63],[0.41,0.42],[0.61,0.31],[0.67,0.31]],
+   hearts:[[0.44,0.42]],
+   enemies:[[0.45,0.53,0,0.8],[0.6,0.32,0,0.7]],
+   flag:[0.88,0.85]},
+  {name:'🌙 Bölüm 2 — Gece Gökyüzü',style:'cloud',bg:1,
+   plats:[[0.0,0.85,0.22],[0.78,0.85,0.22],[0.18,0.7,0.16],[0.38,0.6,0.16],[0.56,0.7,0.16],[0.3,0.5,0.16],[0.5,0.4,0.16],[0.68,0.52,0.16]],
+   coins:[[0.22,0.65],[0.42,0.55],[0.6,0.65],[0.34,0.45],[0.55,0.35],[0.72,0.47]],
+   hearts:[[0.33,0.45]],
+   enemies:[[0.4,0.56,2,0.9],[0.52,0.36,2,0.8]],
+   flag:[0.88,0.85]},
+  {name:'🍬 Bölüm 3 — Şeker Dünyası',style:'candy',bg:2,
+   plats:[[0.0,0.85,0.2],[0.8,0.85,0.2],[0.16,0.71,0.15],[0.34,0.6,0.15],[0.54,0.7,0.15],[0.26,0.5,0.15],[0.46,0.4,0.15],[0.64,0.51,0.15],[0.44,0.28,0.18]],
+   coins:[[0.2,0.66],[0.38,0.55],[0.58,0.65],[0.3,0.45],[0.5,0.35],[0.68,0.46],[0.49,0.23],[0.55,0.23]],
+   hearts:[[0.65,0.46]],
+   enemies:[[0.36,0.56,0,0.9],[0.48,0.36,1,0.8],[0.67,0.47,0,0.75]],
+   flag:[0.87,0.85]},
+  {name:'❄️ Bölüm 4 — Buz Vadisi',style:'ice',bg:3,
+   plats:[[0.0,0.85,0.18],[0.82,0.85,0.18],[0.14,0.72,0.14],[0.32,0.6,0.14],[0.5,0.7,0.14],[0.66,0.58,0.14],[0.22,0.5,0.14],[0.4,0.4,0.14],[0.58,0.3,0.14],[0.36,0.2,0.18]],
+   coins:[[0.18,0.67],[0.36,0.55],[0.54,0.65],[0.7,0.53],[0.26,0.45],[0.44,0.35],[0.62,0.25],[0.4,0.15],[0.46,0.15]],
+   hearts:[[0.68,0.53]],
+   enemies:[[0.34,0.56,1,0.95],[0.52,0.66,2,1.0],[0.42,0.36,1,0.85]],
+   flag:[0.87,0.85]},
+  {name:'🌈 Bölüm 5 — Gökkuşağı Kalesi',style:'stone',bg:4,
+   plats:[[0.0,0.85,0.17],[0.83,0.85,0.17],[0.13,0.73,0.13],[0.3,0.62,0.13],[0.47,0.72,0.13],[0.62,0.61,0.13],[0.18,0.51,0.13],[0.35,0.41,0.13],[0.52,0.31,0.13],[0.67,0.41,0.13],[0.4,0.21,0.18]],
+   coins:[[0.17,0.68],[0.34,0.57],[0.51,0.67],[0.66,0.56],[0.22,0.46],[0.39,0.36],[0.56,0.26],[0.71,0.36],[0.44,0.16],[0.5,0.16]],
+   hearts:[[0.19,0.46]],
+   enemies:[[0.32,0.58,0,1.1],[0.5,0.68,2,1.0],[0.64,0.57,1,0.9],[0.37,0.37,0,1.0]],
+   flag:[0.88,0.85]},
+  {name:'🌺 Bölüm 6 — Tropikal Ada',style:'grass',bg:2,
+   plats:[[0.0,0.85,0.16],[0.84,0.85,0.16],[0.12,0.74,0.13],[0.29,0.63,0.13],[0.46,0.73,0.13],[0.61,0.62,0.13],[0.16,0.52,0.13],[0.33,0.42,0.13],[0.5,0.32,0.13],[0.65,0.42,0.13],[0.36,0.22,0.16]],
+   coins:[[0.16,0.69],[0.33,0.58],[0.5,0.68],[0.65,0.57],[0.2,0.47],[0.37,0.37],[0.54,0.27],[0.69,0.37],[0.4,0.17],[0.46,0.17]],
+   hearts:[[0.63,0.57]],
+   enemies:[[0.31,0.59,0,1.1],[0.48,0.69,1,1.0],[0.63,0.58,0,1.1],[0.35,0.38,2,1.2]],
+   flag:[0.88,0.85]},
+  {name:'🔥 Bölüm 7 — Ateş Dağı',style:'stone',bg:4,
+   plats:[[0.0,0.85,0.15],[0.85,0.85,0.15],[0.11,0.74,0.12],[0.27,0.63,0.12],[0.43,0.73,0.12],[0.57,0.62,0.12],[0.14,0.52,0.12],[0.3,0.42,0.12],[0.46,0.32,0.12],[0.61,0.42,0.12],[0.75,0.32,0.12],[0.38,0.22,0.15]],
+   coins:[[0.15,0.69],[0.31,0.58],[0.47,0.68],[0.61,0.57],[0.18,0.47],[0.34,0.37],[0.5,0.27],[0.65,0.37],[0.79,0.27],[0.42,0.17],[0.47,0.17]],
+   hearts:[[0.15,0.47]],
+   enemies:[[0.29,0.59,0,1.2],[0.45,0.69,1,1.1],[0.59,0.58,0,1.2],[0.32,0.38,2,1.3],[0.64,0.38,1,1.1]],
+   flag:[0.88,0.85]},
+  {name:'🌊 Bölüm 8 — Okyanus Altı',style:'ice',bg:1,
+   plats:[[0.0,0.85,0.14],[0.86,0.85,0.14],[0.1,0.74,0.12],[0.26,0.63,0.12],[0.4,0.73,0.12],[0.54,0.62,0.12],[0.68,0.52,0.12],[0.12,0.51,0.12],[0.27,0.41,0.12],[0.42,0.31,0.12],[0.57,0.41,0.12],[0.71,0.31,0.12],[0.38,0.21,0.16]],
+   coins:[[0.14,0.69],[0.3,0.58],[0.44,0.68],[0.58,0.57],[0.72,0.47],[0.16,0.46],[0.31,0.36],[0.46,0.26],[0.61,0.36],[0.75,0.26],[0.41,0.16],[0.47,0.16]],
+   hearts:[[0.7,0.47]],
+   enemies:[[0.28,0.59,2,1.2],[0.42,0.69,1,1.1],[0.56,0.58,2,1.2],[0.29,0.37,1,1.2],[0.59,0.37,2,1.3]],
+   flag:[0.88,0.85]},
+  {name:'🏔️ Bölüm 9 — Bulut Tepesi',style:'cloud',bg:0,
+   plats:[[0.0,0.85,0.13],[0.87,0.85,0.13],[0.09,0.74,0.11],[0.24,0.63,0.11],[0.38,0.72,0.11],[0.52,0.61,0.11],[0.65,0.72,0.11],[0.1,0.51,0.11],[0.24,0.41,0.11],[0.38,0.31,0.11],[0.52,0.41,0.11],[0.66,0.31,0.11],[0.78,0.41,0.11],[0.36,0.21,0.15]],
+   coins:[[0.13,0.69],[0.28,0.58],[0.42,0.67],[0.56,0.56],[0.69,0.67],[0.14,0.46],[0.28,0.36],[0.42,0.26],[0.56,0.36],[0.7,0.26],[0.82,0.36],[0.4,0.16],[0.45,0.16]],
+   hearts:[[0.67,0.67],[0.13,0.46]],
+   enemies:[[0.26,0.59,2,1.3],[0.4,0.68,1,1.2],[0.54,0.57,2,1.3],[0.26,0.37,0,1.3],[0.54,0.37,2,1.4],[0.68,0.27,1,1.2]],
+   flag:[0.88,0.85]},
+  {name:'💎 Bölüm 10 — Elmas Saray',style:'candy',bg:3,
+   plats:[[0.0,0.85,0.12],[0.88,0.85,0.12],[0.08,0.74,0.11],[0.23,0.63,0.11],[0.37,0.72,0.11],[0.51,0.61,0.11],[0.64,0.72,0.11],[0.08,0.51,0.11],[0.22,0.41,0.11],[0.36,0.31,0.11],[0.5,0.41,0.11],[0.64,0.31,0.11],[0.76,0.41,0.11],[0.3,0.21,0.11],[0.46,0.11,0.16]],
+   coins:[[0.12,0.69],[0.27,0.58],[0.41,0.67],[0.55,0.56],[0.68,0.67],[0.12,0.46],[0.26,0.36],[0.4,0.26],[0.54,0.36],[0.68,0.26],[0.8,0.36],[0.34,0.16],[0.5,0.06],[0.55,0.06]],
+   hearts:[[0.65,0.67],[0.78,0.36]],
+   enemies:[[0.25,0.59,0,1.4],[0.39,0.68,2,1.3],[0.53,0.57,1,1.4],[0.24,0.37,0,1.4],[0.52,0.37,2,1.5],[0.66,0.27,1,1.3],[0.32,0.17,0,1.4]],
+   flag:[0.88,0.85]},
+];
+
+
+function buildLevel(idx){
+  const d=LEVELS[idx%LEVELS.length];
+  // gx/gy: fraction -> actual pixel coords, gy accounts for HUD top offset
+  const gx=fx=>fx*W;
+  const gy=fy=>CTOP + fy*GH();
+  const ph=Math.max(10,GH()*.032);
+  const esize=Math.max(20,Math.min(W*.036,28));
+  return{
+    name:d.name,bgIdx:d.bg,style:d.style,
+    platforms:d.plats.map(([fx,fy,fw])=>({x:gx(fx),y:gy(fy),w:fw*W,h:ph})),
+    coins:d.coins.map(([fx,fy])=>({x:gx(fx),y:gy(fy),r:Math.max(7,W*.010),done:false})),
+    hearts:d.hearts.map(([fx,fy])=>({x:gx(fx),y:gy(fy),r:Math.max(9,W*.012),done:false})),
+    enemies:d.enemies.map(([fx,fy,tp,spd])=>{
+      return{x:gx(fx)-esize/2,y:gy(fy)-esize,w:esize,h:esize,type:tp,
+        spd:spd*W*.0024,dir:1,vy:0,alive:true,
+        startX:gx(fx),range:W*.13,flying:tp===2};
+    }),
+    flag:{x:gx(d.flag[0]),y:gy(d.flag[1])},
+  };
+}
+
+// ════════════════════════════════════════════════════
+// PLAYER
+// ════════════════════════════════════════════════════
+class Player{
+  constructor(isA,fx,fy){
+    this.isA=isA;this.fx=fx;this.fy=fy;
+    this.local=true;          // whether THIS device controls this player
+    this.useAKeys=isA;        // true=use Aleyna keys, false=use Ömer keys
+    this.score=0;this.lives=3;
+    this.w=0;this.h=0;
+    this.x=0;this.y=0;this.vx=0;this.vy=0;
+    this.onGround=false;this.faceL=false;
+    this.frame=0;this.hurtT=0;this.blinkT=0;
+    this.initSize();this.respawn();
+  }
+  initSize(){
+    this.w=Math.max(18,Math.min(W*.034,26));
+    this.h=Math.max(28,Math.min(W*.056,42));
+  }
+  respawn(){
+    this.x=this.fx*W-this.w/2;
+    this.y=CTOP+this.fy*GH()-this.h;
+    this.vx=0;this.vy=0;this.onGround=false;
+    this.blinkT=75;
+  }
+  get right(){return this.x+this.w;}
+  get bottom(){return this.y+this.h;}
+  get cx(){return this.x+this.w/2;}
+  get cy(){return this.y+this.h/2;}
+  get spawning(){return this.blinkT>0;}
+
+  update(plats,dt){
+    if(this.blinkT>0){
+      this.blinkT-=dt;
+      // still fall + land during spawn invincibility
+      const grav2=GH()*.00055;
+      const maxFall2=GH()*.024;
+      this.vy=Math.min(this.vy+grav2,maxFall2);
+      this.y+=this.vy;
+      this.onGround=false;
+      for(const p of plats){
+        if(this.right<=p.x+1||this.x>=p.x+p.w-1)continue;
+        if(this.bottom>p.y&&this.y<p.y+p.h&&this.vy>=0&&this.bottom-this.vy<=p.y+14){
+          this.y=p.y-this.h;this.vy=0;this.onGround=true;
+        }
+      }
+      if(this.y>H+80){this.lives=Math.max(0,this.lives-1);this.respawn();}
+      return;
+    }
+    this.frame+=dt*50;
+    if(this.hurtT>0)this.hurtT-=dt;
+
+    // physics constants
+    const spd=W*.0055;          // fast enough to cross 15% W gap
+    const jmp=-GH()*.020;       // jump ~28% of game height
+    const grav=GH()*.00055;
+    const maxFall=GH()*.024;
+
+    // horizontal
+    if(pLeft(this)){this.vx=-spd;this.faceL=true;}
+    else if(pRight(this)){this.vx=spd;this.faceL=false;}
+    else this.vx*=.75;
+
+    // jump
+    if(pJump(this)&&this.onGround){this.vy=jmp;this.onGround=false;}
+
+    this.vy=Math.min(this.vy+grav,maxFall);
+
+    // move X then resolve
+    this.x+=this.vx;
+    this.x=clamp(this.x,0,W-this.w);
+    for(const p of plats){
+      if(this.bottom<=p.y+1||this.y>=p.y+p.h-1)continue;
+      if(this.right>p.x&&this.x<p.x+p.w){
+        const ol=this.right-p.x,or2=p.x+p.w-this.x;
+        if(ol<or2){this.x=p.x-this.w;this.vx=Math.min(0,this.vx);}
+        else{this.x=p.x+p.w;this.vx=Math.max(0,this.vx);}
+      }
+    }
+
+    // move Y then resolve
+    this.y+=this.vy;
+    this.onGround=false;
+    for(const p of plats){
+      if(this.right<=p.x+1||this.x>=p.x+p.w-1)continue;
+      if(this.bottom>p.y&&this.y<p.y+p.h){
+        if(this.vy>=0&&this.bottom-this.vy<=p.y+14){
+          // land on top
+          this.y=p.y-this.h;this.vy=0;this.onGround=true;
+        }else if(this.vy<0&&this.y-this.vy>=p.y+p.h-8){
+          // hit ceiling
+          this.y=p.y+p.h;this.vy=0;
+        }
+      }
+    }
+
+    // fell off
+    if(this.y>H+80){
+      this.lives=Math.max(0,this.lives-1);
+      this.respawn();
+    }
+  }
+
+  draw(){
+    if(this.blinkT>0&&Math.floor(this.blinkT/7)%2===1)return;
+    const a=this.hurtT>0?(.35+.65*Math.sin(this.hurtT*.35)):1;
+    if(this.isA)drawAleyna(this.x,this.y,this.w,this.h,this.frame,!this.onGround,a);
+    else drawOmer(this.x,this.y,this.w,this.h,this.frame,!this.onGround,a,this.faceL);
+  }
+}
+
+// ════════════════════════════════════════════════════
+// ONLINE — BroadcastChannel (same-device tabs) +
+//          peer-to-peer simulation for cross-device
+//          (uses a simple signaling approach)
+// ════════════════════════════════════════════════════
+// For true cross-device play we use a free PeerJS cloud signal server
+// The PeerJS script is loaded dynamically when online mode is selected.
+
+let peer=null,conn=null,onlineRole=null; // role: 'host'|'guest'
+
+function loadPeerJS(cb){
+  if(window.Peer){cb();return;}
+  const s=document.createElement('script');
+  s.src='https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js';
+  s.onload=cb;s.onerror=()=>setStatus('⚠️ PeerJS yüklenemedi. İnternet bağlantını kontrol et.');
+  document.head.appendChild(s);
+}
+
+function setStatus(msg){document.getElementById('onlineStatus').textContent=msg;}
+
+function createRoom(){
+  setStatus('⏳ Yükleniyor...');
+  loadPeerJS(()=>{
+    const code=Math.random().toString(36).slice(2,6).toUpperCase();
+    try{
+      peer=new Peer('AOgame-'+code,{debug:0});
+      peer.on('open',()=>{
+        document.getElementById('codeArea').style.display='block';
+        document.getElementById('roomCode').textContent=code;
+        setStatus('📡 Ömer bağlanmayı bekliyor...');
+      });
+      peer.on('connection',c=>{
+        conn=c;onlineRole='host';
+        c.on('open',()=>{
+          setStatus('✅ Bağlandı! Oyun başlıyor...');
+          setTimeout(()=>{startOnlineGame('host');},600);
+        });
+        c.on('data',onRemoteData);
+        c.on('close',()=>handleDisconnect());
+        c.on('error',()=>handleDisconnect());
+      });
+      peer.on('error',e=>setStatus('❌ Hata: '+e.type));
+    }catch(e){setStatus('❌ Bağlantı başlatılamadı.');}
+  });
+}
+
+function joinRoom(){
+  const raw=document.getElementById('roomInput').value.trim().toUpperCase();
+  if(raw.length<4){setStatus('⚠️ 4 karakterli kodu gir!');return;}
+  setStatus('🔄 Bağlanılıyor...');
+  loadPeerJS(()=>{
+    try{
+      peer=new Peer({debug:0});
+      peer.on('open',()=>{
+        conn=peer.connect('AOgame-'+raw,{reliable:true});
+        conn.on('open',()=>{
+          onlineRole='guest';
+          setStatus('✅ Bağlandı! Oyun başlıyor...');
+          setTimeout(()=>{startOnlineGame('guest');},600);
+        });
+        conn.on('data',onRemoteData);
+        conn.on('close',()=>handleDisconnect());
+        conn.on('error',()=>handleDisconnect());
+      });
+      peer.on('error',e=>setStatus('❌ Hata: '+e.type+' — Kodu kontrol et!'));
+    }catch(e){setStatus('❌ Bağlantı başlatılamadı.');}
+  });
+}
+
+function cancelOnline(){
+  if(peer){peer.destroy();peer=null;}conn=null;onlineRole=null;
+  showScreen('sOnline');
+}
+
+function handleDisconnect(){
+  if(!G)return;
+  // simple: show alert
+  G.paused=true;
+  showScreen('sPause');
+  document.querySelector('#sPause h1').textContent='📡 Bağlantı Kesildi!';
+}
+
+// Remote data protocol: send compact player state
+function onRemoteData(data){
+  if(!G||!data)return;
+  // apply to whichever player THIS device does NOT control
+  const remote=G.aleyna.local?G.omer:G.aleyna;
+  remote.x=data.x*W;
+  remote.y=data.y*H;
+  remote.vx=data.vx*W;
+  remote.vy=data.vy*H;
+  remote.onGround=data.g;
+  remote.faceL=data.fL;
+  remote.frame=data.f;
+  remote.hurtT=data.h;
+  remote.lives=data.l;
+  remote.score=data.s;
+  remote.blinkT=data.b;
+  // sync level if behind
+  if(data.lvl!==undefined && data.lvl>G.lvlIdx){
+    G.lvlIdx=data.lvl; G.loadLevel();
+  }
+}
+
+function sendState(){
+  if(!conn||!G)return;
+  // send whichever player THIS device controls
+  const me=G.aleyna.local?G.aleyna:G.omer;
+  try{
+    conn.send({
+      x:me.x/W, y:me.y/H,
+      vx:me.vx/W, vy:me.vy/H,
+      g:me.onGround, fL:me.faceL,
+      f:me.frame, h:me.hurtT,
+      l:me.lives, s:me.score, b:me.blinkT,
+      lvl:G.lvlIdx  // sync level index
+    });
+  }catch(e){}
+}
+
+// ════════════════════════════════════════════════════
+// GAME
+// ════════════════════════════════════════════════════
+let G=null;
+class Game{
+  constructor(mode){
+    // mode: 'local' | 'host' | 'guest'
+    this.mode=mode;
+    this.lvlIdx=0;this.TOTAL=10;
+    this.tick=0;this.elapsed=0;
+    this.paused=false;this.over=false;
+    this.parts=[];
+    // aleyna.isA=true means draw as Aleyna, .local means this device controls it
+    this.aleyna=new Player(true, .10,.76);   // always drawn as Aleyna
+    this.omer  =new Player(false,.18,.76);   // always drawn as Ömer
+    if(mode==='host'){
+      this.aleyna.local=true;   // host plays Aleyna
+      this.omer.local=false;    // Ömer is remote
+      this.aleyna.useAKeys=true;
+    }else if(mode==='guest'){
+      this.aleyna.local=false;  // Aleyna is remote
+      this.omer.local=true;     // guest plays Ömer
+      this.omer.useAKeys=false; // Ömer uses Ömer keys
+    }else{
+      // local: both controlled locally
+      this.aleyna.local=true; this.aleyna.useAKeys=true;
+      this.omer.local=true;   this.omer.useAKeys=false;
+    }
+    this.loadLevel();
+    this.last=null;this.raf=null;
+    this.loop=this.loop.bind(this);
+    this.raf=requestAnimationFrame(this.loop);
+  }
+
+  loadLevel(){
+    this.lvl=buildLevel(this.lvlIdx);
+    // Always init both - remote player still needs to be drawn correctly
+    this.aleyna.initSize(); this.aleyna.respawn();
+    this.omer.initSize();   this.omer.respawn();
+    this.elapsed=0;
+    this._banner(this.lvl.name);
+    document.getElementById('hlvl').textContent='BÖLÜM '+(this.lvlIdx+1);
+  }
+
+  rebuild(){
+    SCALE=Math.min(W,H)/500;
+    this.loadLevel();
+  }
+
+  _banner(t){
+    const b=document.getElementById('banner');b.textContent=t;b.classList.add('show');
+    clearTimeout(this._bt);this._bt=setTimeout(()=>b.classList.remove('show'),2300);
+  }
+
+  spawnP(x,y,k){
+    const e={coin:['⭐','✨','💫'],heart:['❤️','💖','💕'],stomp:['💥','✨','⚡']};
+    const a=e[k]||e.coin;
+    for(let i=0;i<6;i++)this.parts.push({x,y,vx:rnd(-3,3),vy:rnd(-4.5,-1.2),em:a[i%a.length],sz:rnd(13,21),li:1});
+  }
+
+  updateHUD(){
+    const hs=n=>'❤️'.repeat(n)+'🖤'.repeat(Math.max(0,3-n));
+    document.getElementById('hA').textContent=hs(this.aleyna.lives);
+    document.getElementById('hO').textContent=hs(this.omer.lives);
+    document.getElementById('sA').textContent=this.aleyna.score;
+    document.getElementById('sO').textContent=this.omer.score;
+    const m=String(Math.floor(this.elapsed/60)).padStart(2,'0');
+    const s=String(Math.floor(this.elapsed%60)).padStart(2,'0');
+    document.getElementById('htimer').textContent=m+':'+s;
+  }
+
+  update(dt){
+    if(this.paused||this.over)return;
+    this.tick+=dt;this.elapsed+=dt/60;
+    const pl=this.lvl.platforms;
+
+    // only update locally-controlled players
+    if(this.aleyna.local) this.aleyna.update(pl,dt);
+    if(this.omer.local)   this.omer.update(pl,dt);
+
+    // send our player's state every frame (online only)
+    if(this.mode==='host'||this.mode==='guest') sendState();
+
+    const players=[this.aleyna,this.omer];
+
+    // Coins
+    for(const c of this.lvl.coins){
+      if(c.done)continue;
+      for(const p of players){
+        if(p.spawning)continue;
+        if(Math.abs(p.cx-c.x)<c.r+p.w*.55&&Math.abs(p.cy-c.y)<c.r+p.h*.55){
+          c.done=true;p.score+=100;this.spawnP(c.x,c.y,'coin');
+        }
+      }
+    }
+    // Hearts
+    for(const h of this.lvl.hearts){
+      if(h.done)continue;
+      for(const p of players){
+        if(p.spawning)continue;
+        if(Math.abs(p.cx-h.x)<h.r+p.w*.55&&Math.abs(p.cy-h.y)<h.r+p.h*.55){
+          h.done=true;p.lives=Math.min(3,p.lives+1);this.spawnP(h.x,h.y,'heart');
+        }
+      }
+    }
+
+    // Enemies
+    for(const e of this.lvl.enemies){
+      if(!e.alive)continue;
+      const grav=GH()*.00055,maxFall=GH()*.024;
+      if(e.flying){
+        e.x+=e.spd*e.dir;
+        e.y+=Math.sin(this.tick*.046)*1.4;
+        if(Math.abs(e.x+e.w/2-e.startX)>e.range){e.dir*=-1;e.x+=e.spd*e.dir*2;}
+        e.x=clamp(e.x,0,W-e.w);
+      }else{
+        e.x+=e.spd*e.dir;
+        e.vy=Math.min((e.vy||0)+grav,maxFall);
+        e.y+=e.vy;
+        for(const p of pl){
+          if(e.right>p.x+1&&e.x<p.x+p.w-1){
+            if(e.bottom>p.y&&e.bottom-e.vy<=p.y+8&&e.vy>=0){e.y=p.y-e.h;e.vy=0;}
+          }
+        }
+        if(e.x<=0||e.right>=W){e.dir*=-1;e.x=clamp(e.x,0,W-e.w);}
+        // turn at platform edge
+        if(e.vy===0){
+          let ahead=false;
+          for(const p of pl){
+            const nx=e.dir>0?e.right+2:e.x-2;
+            if(nx>p.x&&nx<p.x+p.w&&Math.abs(e.bottom-p.y)<12){ahead=true;break;}
+          }
+          if(!ahead)e.dir*=-1;
+        }
+      }
+      // vs players
+      for(const p of players){
+        if(p.spawning||p.hurtT>0)continue;
+        if(p.right>e.x+2&&p.x<e.right-2&&p.bottom>e.y+2&&p.y<e.bottom-2){
+          // stomp: player falling, feet hit top 45% of enemy
+          if(p.vy>0&&p.bottom-p.vy<=e.y+e.h*.45+6){
+            e.alive=false;p.vy=-GH()*.022;p.score+=200;
+            this.spawnP(e.x+e.w/2,e.y,'stomp');
+          }else{
+            p.lives=Math.max(0,p.lives-1);
+            p.hurtT=90;
+            p.vx=p.cx<e.x+e.w/2?-W*.005:W*.005;
+            p.vy=-GH()*.015;
+          }
+        }
+      }
+    }
+
+    // Flag
+    const{x:fx,y:fy}=this.lvl.flag;
+    for(const p of players){
+      if(!p.spawning&&Math.abs(p.cx-fx)<52&&p.bottom>fy-110&&p.y<fy+12){
+        this.nextLevel();return;
+      }
+    }
+
+    // Both dead?
+    if(this.aleyna.lives<=0&&this.omer.lives<=0){
+      this.over=true;setTimeout(()=>this.showEnd(false),650);return;
+    }
+
+    // particles
+    for(const p of this.parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.11;p.li-=.026;}
+    this.parts=this.parts.filter(p=>p.li>0);
+
+    this.updateHUD();
+  }
+
+  nextLevel(){
+    this.spawnP(W/2,H/2,'coin');
+    this.lvlIdx++;
+    if(this.lvlIdx>=this.TOTAL){this.over=true;setTimeout(()=>this.showEnd(true),400);}
+    else this.loadLevel();
+  }
+
+  showEnd(win){
+    showScreen('sEnd');
+    document.getElementById('endIcon').textContent=win?'🏆':'💔';
+    document.getElementById('endTitle').textContent=win?'TEBRİKLER! 🎉':'Oyun Bitti...';
+    document.getElementById('endMsg').textContent=win?`Tüm 10 bölümü tamamladınız! Harika çift! 💕`:`Tekrar deneyin, yapabilirsiniz! 💪`;
+    const w=this.aleyna.score>this.omer.score?'👑 Aleyna kazandı!':this.omer.score>this.aleyna.score?'👑 Ömer kazandı!':'🤝 Beraberlik!';
+    document.getElementById('endScores').innerHTML=
+      `<span style="color:#ff69b4">💗 Aleyna: ${this.aleyna.score}</span><br>`+
+      `<span style="color:#38bdf8">💙 Ömer: ${this.omer.score}</span><br>`+
+      `<span style="color:#fbbf24;font-size:.82em">${w}</span>`;
+  }
+
+  draw(){
+    drawBG(this.lvl.bgIdx,this.tick);
+    for(const p of this.lvl.platforms)drawPlat(p.x,p.y,p.w,p.h,this.lvl.style);
+    const{x:fx,y:fy}=this.lvl.flag;drawFlag(fx,fy);
+    for(const c of this.lvl.coins) if(!c.done)drawCoin(c.x,c.y,c.r,this.tick);
+    for(const h of this.lvl.hearts)if(!h.done)drawHeart(h.x,h.y,h.r,this.tick);
+    for(const e of this.lvl.enemies)if(e.alive)drawEnemy(e,this.tick);
+    for(const p of this.parts){ctx.save();ctx.globalAlpha=p.li;ctx.font=p.sz+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.em,p.x,p.y);ctx.restore();}
+    this.aleyna.draw();
+    this.omer.draw();
+  }
+
+  loop(ts){
+    if(!this.last)this.last=ts;
+    const dt=Math.min((ts-this.last)/1000*60,4);
+    this.last=ts;
+    this.update(dt);this.draw();
+    this.raf=requestAnimationFrame(this.loop);
+  }
+  stop(){if(this.raf){cancelAnimationFrame(this.raf);this.raf=null;}}
+}
+
+// ════════════════════════════════════════════════════
+// SCREEN MANAGEMENT
+// ════════════════════════════════════════════════════
+function showScreen(id){
+  ['sStart','sOnline','sWait','sPause','sEnd'].forEach(s=>{
+    document.getElementById(s).style.display=s===id?'flex':'none';
+  });
+}
+
+function isMobile(){return window.innerWidth<=900||'ontouchstart' in window;}
+function hideAllCtrl(){
+  ['ctrlLocal','ctrlAleyna','ctrlOmer'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.style.display='none';
+  });
+}
+function showCtrl(id){
+  hideAllCtrl();
+  const el=document.getElementById(id);
+  if(el&&isMobile())el.style.display='block';
+}
+
+function startLocal(){
+  ['sStart','sOnline','sWait','sPause','sEnd'].forEach(s=>document.getElementById(s).style.display='none');
+  document.getElementById('hud').style.display='flex';
+  showCtrl('ctrlLocal');
+  if(G)G.stop();
+  G=new Game('local');
+}
+
+function startOnlineGame(role){
+  ['sStart','sOnline','sWait','sPause','sEnd'].forEach(s=>document.getElementById(s).style.display='none');
+  document.getElementById('hud').style.display='flex';
+  // host=Aleyna controls, guest=Ömer controls
+  if(role==='host') showCtrl('ctrlAleyna');
+  else              showCtrl('ctrlOmer');
+  if(G)G.stop();
+  G=new Game(role);
+  console.log('Online started as', role, '| Aleyna local:', G.aleyna.local, '| Ömer local:', G.omer.local);
+}
+
+function restartGame(){
+  if(G&&G.mode!=='local'){if(peer){peer.destroy();peer=null;}conn=null;onlineRole=null;}
+  ['sPause','sEnd'].forEach(s=>document.getElementById(s).style.display='none');
+  document.getElementById('hud').style.display='flex';
+  const prevMode=G?G.mode:'local';
+  if(G)G.stop();
+  if(prevMode==='host')      showCtrl('ctrlAleyna');
+  else if(prevMode==='guest')showCtrl('ctrlOmer');
+  else                       showCtrl('ctrlLocal');
+  G=new Game(prevMode);
+}
+
+function goMenu(){
+  if(G)G.stop();G=null;
+  if(peer){peer.destroy();peer=null;}conn=null;onlineRole=null;
+  document.getElementById('hud').style.display='none';
+  hideAllCtrl();
+  ['sPause','sEnd','sOnline','sWait'].forEach(s=>document.getElementById(s).style.display='none');
+  document.getElementById('sStart').style.display='flex';
+  // reset pause title
+  document.querySelector('#sPause h1').textContent='⏸ Durakladı';
+}
+
+function togglePause(){
+  if(!G)return;
+  G.paused=!G.paused;
+  document.getElementById('sPause').style.display=G.paused?'flex':'none';
+  if(!G.paused)G.last=null;
+}
+
+// prevent scroll
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+// ── FULLSCREEN + LANDSCAPE LOCK ─────────────────
+function requestFS(){
+  const el=document.documentElement;
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||el.msRequestFullscreen;
+  if(fn){fn.call(el).catch(()=>{});}
+}
+function lockLand(){
+  try{
+    const s=window.screen;
+    if(s&&s.orientation&&s.orientation.lock) s.orientation.lock('landscape').catch(()=>{});
+  }catch(e){}
+}
+function goFS(){ requestFS(); lockLand(); }
+
+// Tap rotate screen to go fullscreen
+const rm=document.getElementById('rotateMsg');
+if(rm) rm.addEventListener('click', goFS);
+
+// Auto fullscreen when device goes landscape
+window.addEventListener('orientationchange',()=>{
+  setTimeout(()=>{ if(window.innerWidth>window.innerHeight) goFS(); },350);
+});
+window.addEventListener('resize',()=>{
+  if(window.innerWidth>window.innerHeight && document.fullscreenElement===null && ('ontouchstart' in window)){
+    // small delay so browser is ready
+    setTimeout(goFS,100);
+  }
+});
+
+// Hijack start buttons to trigger fullscreen first
+const _sl=startLocal, _so=startOnlineGame;
+startLocal=function(){ goFS(); _sl(); };
+startOnlineGame=function(r){ goFS(); _so(r); };
+</script>
+</body>
+</html>
